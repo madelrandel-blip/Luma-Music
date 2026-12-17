@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["crates/luma-core", "crates/luma-app"]
+exclude = ["vendor"]
+
+# La misma versión, con la opción de dibujar sin la tarjeta gráfica.
+[patch.crates-io]
+gpui_renderer_d3d11 = { path = "vendor/gpui_renderer_d3d11" }
+# La misma versión, con cursores propios.
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

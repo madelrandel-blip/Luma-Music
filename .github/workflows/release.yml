@@ -1,0 +1,94 @@
+name: Release
+
+# Al subir una etiqueta v* (por ejemplo v0.1.0) se compila Luma para Windows y
+# Linux y se publica como la última versión.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar
+        env:
+          # Sin dependencias del runtime de C++: un solo .exe que funciona en cualquier PC.
+          RUSTFLAGS: -Ctarget-feature=+crt-static
+        run: cargo build --release -p luma-app --target x86_64-pc-windows-msvc
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "dist/Luma Music" | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/luma-app.exe "dist/Luma Music/Luma Music.exe"
+          Copy-Item LICENSE "dist/Luma Music/LICENSE.txt"
+          Compress-Archive -Path "dist/Luma Music" -DestinationPath dist/Luma-Music-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Luma-Music-Windows.zip
+
+  linux:
+    # La glibc más antigua posible, para que funcione en más distribuciones.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config clang cmake libssl-dev libasound2-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev libxi-dev libxcursor-dev \
+            libvulkan-dev libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev \
+            libzstd-dev file desktop-file-utils libfuse2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar
+        run: cargo build --release -p luma-app
+      - name: Empaquetar AppImage
+        run: |
+          set -e
+          APP=AppDir
+          mkdir -p $APP/usr/bin $APP/usr/share/applications $APP/usr/share/icons/hicolor/256x256/apps
+          cp target/release/luma-app $APP/usr/bin/luma-music
+          cp crates/luma-app/assets/brand.png $APP/usr/share/icons/hicolor/256x256/apps/luma-music.png
+          cp crates/luma-app/assets/brand.png $APP/luma-music.png
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Luma Music' \
+            'Comment=Música en streaming' 'Exec=luma-music' 'Icon=luma-music' \
+            'Categories=AudioVideo;Audio;Player;' 'Terminal=false' > $APP/luma-music.desktop
+          cp $APP/luma-music.desktop $APP/usr/share/applications/
+          printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' \
+            'exec "$HERE/usr/bin/luma-music" "$@"' > $APP/AppRun
+          chmod +x $APP/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          mkdir -p dist
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run $APP dist/Luma-Music-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/Luma-Music-x86_64.AppImage
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Luma Music ${{ github.ref_name }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            dist/Luma-Music-Windows.zip
+            dist/Luma-Music-x86_64.AppImage
