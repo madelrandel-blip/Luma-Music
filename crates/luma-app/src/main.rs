@@ -35,6 +35,7 @@ mod results;
 mod settings;
 mod system;
 mod theme;
+mod update;
 mod welcome;
 mod wheel;
 mod widgets;
@@ -52,6 +53,7 @@ fn main() {
         .load::<Settings>(luma::SETTINGS)
         .is_none_or(|s| s.hardware);
     system::choose_graphics(hardware);
+    update::tidy();
     let minimized = std::env::args().any(|argument| argument == system::MINIMIZED);
     // Dos copias a la vez se pisarían los datos: la segunda muestra la primera.
     let (call, mut calls) = mpsc::unbounded();

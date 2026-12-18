@@ -282,6 +282,8 @@ pub struct Luma {
     pub link_open: bool,
     /// Pide confirmación antes de borrarlo todo; tras borrar, ya no se guarda nada.
     pub confirm_reset: bool,
+    /// Versión nueva publicada, mientras se ofrece o se instala.
+    pub update: Option<crate::update::Update>,
     pub wiped: bool,
     pub link_busy: bool,
     pub link_field: Entity<TextField>,
@@ -463,6 +465,7 @@ impl Luma {
             system_dark: system::prefers_dark(),
             link_open: false,
             confirm_reset: false,
+            update: None,
             wiped: false,
             link_busy: false,
             link_field,
@@ -489,6 +492,7 @@ impl Luma {
             this.player.expect(&track.id);
         }
         this.load_lyrics(cx);
+        this.check_for_update(cx);
         this
     }
 
@@ -1356,6 +1360,12 @@ impl Render for Luma {
                 if this.link_open {
                     return this.close_link_dialog(cx);
                 }
+                if this.update.as_ref().is_some_and(|update| {
+                    !matches!(update.step, crate::update::Step::Downloading(_))
+                }) {
+                    this.update = None;
+                    return cx.notify();
+                }
                 if this.confirm_reset {
                     this.confirm_reset = false;
                     return cx.notify();
@@ -1491,6 +1501,9 @@ impl Render for Luma {
                 window.child(self.profile_editor(cx))
             })
             .when(self.link_open, |window| window.child(self.link_dialog(cx)))
+            .when(self.update.is_some(), |window| {
+                window.child(self.update_dialog(cx))
+            })
             .when(self.confirm_reset, |window| {
                 window.child(self.reset_dialog(cx))
             })

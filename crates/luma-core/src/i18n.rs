@@ -690,6 +690,21 @@ fn lookup(text: &str) -> Option<(&'static str, &'static str)> {
         "Claro" => Some(("Light", "Claro")),
         "Oscuro" => Some(("Dark", "Escuro")),
         "Full Amoled" => Some(("Full AMOLED", "Full AMOLED")),
+        "Hay una versión nueva de Luma" => Some((
+            "A new version of Luma is available",
+            "Há uma nova versão do Luma",
+        )),
+        "Luma {new} está lista. Tienes la {current}." => Some((
+            "Luma {new} is ready. You have {current}.",
+            "O Luma {new} está pronto. Você tem a {current}.",
+        )),
+        "Descargando… {percent} %" => Some(("Downloading… {percent}%", "Baixando… {percent}%")),
+        "No se pudo actualizar: {error}" => Some((
+            "Couldn't update: {error}",
+            "Não foi possível atualizar: {error}",
+        )),
+        "Actualizar" => Some(("Update", "Atualizar")),
+        "Más tarde" => Some(("Later", "Mais tarde")),
         "Cargar un enlace" => Some(("Load a link", "Carregar um link")),
         "Pega el enlace de una canción, un vídeo o una lista de YouTube o YouTube Music." => {
             Some((
